@@ -187,6 +187,16 @@ void display_tab(Config& config) {
                 "slow GBA screen to smooth it out. Blending averages frames to match. LCD "
                 "ghosting also leaves short trails like the real screen.");
 
+    const char* filter_labels[] = {"Off", "xBRZ", "HQx"};
+    int filter = int(s.filter);
+    if (ImGui::Combo("Smoothing filter", &filter, filter_labels, int(Filter::Count))) {
+        s.filter = Filter(filter);
+        changed = true;
+    }
+    help_marker("Rounds off the jagged steps on curves and diagonal edges while keeping the "
+                "picture sharp, for a smoother, painted look. xBRZ keeps more fine detail; HQx is "
+                "softer. Off shows the original pixels.");
+
     const char* overlay_labels[] = {"None", "Pixel grid", "LCD subpixels", "Scanlines"};
     int ov = int(s.overlay);
     if (ImGui::Combo("Screen overlay", &ov, overlay_labels, int(Overlay::Count))) {

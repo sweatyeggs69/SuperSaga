@@ -329,6 +329,7 @@ bool App::init_window() {
         block("SuperSaga license (MIT)", licenses::supersaga());
         block("Third-party notices", licenses::notices());
         block("DM Sans font license (SIL OFL 1.1)", licenses::font_ofl());
+        block("GNU GPL version 3 (xBRZ, and this build as a whole)", licenses::gpl3());
     });
     update_ui::set_restart_handler([this] { running_ = false; });  // relaunched after shutdown()
     // No network in scripted test runs, unless a test feed is set.

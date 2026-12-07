@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <sstream>
 
+#include "options/upscale.h"
+
 namespace supersaga {
 
 using namespace display;
@@ -15,6 +17,7 @@ Presenter::Presenter(SDL_Renderer* renderer, SettingsIO io) : renderer_(renderer
 
 Presenter::~Presenter() {
     if (overlay_) SDL_DestroyTexture(overlay_);
+    if (filtered_) SDL_DestroyTexture(filtered_);
     if (prescaled_) SDL_DestroyTexture(prescaled_);
     if (screen_) SDL_DestroyTexture(screen_);
 }
@@ -48,6 +51,7 @@ void Presenter::draw(const std::uint16_t* frame, int width, const std::string& p
     colors_.convert(frame, rgb_.data(), count, settings_.color);
     blender_.process(rgb_.data(), count, settings_.blend);
     SDL_UpdateTexture(screen_, nullptr, rgb_.data(), width * int(sizeof(std::uint32_t)));
+    filter_stale_ = true;
     redraw(prompt);
 }
 
@@ -66,7 +70,30 @@ void Presenter::redraw(const std::string& prompt) {
     // smooth down the last bit, so the pixels all look the same size instead of some being a
     // screen pixel wider than others. Falls back to plain nearest if render targets fail.
     SDL_Texture* src = screen_;
-    if (layout.prescale > 1) {
+    // Smoothing filter: scale the frame up with xBRZ or HQx by about the window's own factor,
+    // then let the GPU smooth the rest of the way (sharp-bilinear prescaling is not needed).
+    const Filter filter = settings_.filter;
+    const int factor = filter_factor(filter, layout.dest.h, kHeight);
+    if (factor > 1 && rgb_.size() == std::size_t(screen_w_) * kHeight) {
+        if (filter_stale_ || factor != filtered_factor_ || filter != filtered_filter_) {
+            if (upscale(filter, factor, rgb_.data(), screen_w_, kHeight, upscaled_)) {
+                const int fw = screen_w_ * factor, fh = kHeight * factor;
+                if (!filtered_ || fw != filtered_w_ || fh != filtered_h_) {
+                    if (filtered_) SDL_DestroyTexture(filtered_);
+                    filtered_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, fw, fh);
+                    if (filtered_) SDL_SetTextureScaleMode(filtered_, SDL_SCALEMODE_LINEAR);
+                    filtered_w_ = fw;
+                    filtered_h_ = fh;
+                }
+                if (filtered_) SDL_UpdateTexture(filtered_, nullptr, upscaled_.data(), fw * int(sizeof(std::uint32_t)));
+                filtered_factor_ = factor;
+                filtered_filter_ = filter;
+                filter_stale_ = false;
+            }
+        }
+        if (filtered_ && !filter_stale_) src = filtered_;
+    }
+    if (src == screen_ && layout.prescale > 1) {
         const int pw = screen_w_ * layout.prescale, ph = kHeight * layout.prescale;
         if (!prescaled_ || pw != prescaled_w_ || ph != prescaled_h_) {
             if (prescaled_) SDL_DestroyTexture(prescaled_);

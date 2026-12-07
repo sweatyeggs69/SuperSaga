@@ -79,7 +79,7 @@ void usage() {
         "  --verbose          log unimplemented BIOS calls\n"
         "  --console          (Windows) open a console window for log output\n"
         "  --window WxH       initial window size, e.g. 1280x800\n"
-        "  --licenses         print the license texts (SuperSaga, third-party notices, fonts)\n"
+        "  --licenses         print the license texts (SuperSaga, third-party notices, fonts, GPL)\n"
         "  --mute             no sound (opens no audio device; settings are not changed)\n"
         "  --prepare --game <rom>  check the ROM and remember it as the launcher's ROM, without a\n"
         "                     window; prints \"progress <0..1> <text>\" lines (for RecompLauncher)\n"

@@ -1,6 +1,6 @@
 #pragma once
 // Draws the GBA frame into the SDL window with the user's display settings (scaling,
-// aspect ratio, GBA LCD colors, interframe blending, overlays) and a small on-screen
+// aspect ratio, GBA LCD colors, interframe blending, upscaling filters, overlays) and a small on-screen
 // message line. Settings are edited in the F1 menu (options_panel) and stored in the app config.
 #include <SDL3/SDL.h>
 
@@ -61,6 +61,14 @@ private:
     // edges, then smoothed down to the window (sharp bilinear).
     SDL_Texture* prescaled_ = nullptr;
     int prescaled_w_ = 0, prescaled_h_ = 0;
+
+    // Smoothing filter (xBRZ, HQx): the colored frame scaled up by filtered_factor_, redone
+    // when a new frame arrives or the window size calls for another factor.
+    SDL_Texture* filtered_ = nullptr;
+    std::vector<std::uint32_t> upscaled_;
+    int filtered_w_ = 0, filtered_h_ = 0, filtered_factor_ = 0;
+    display::Filter filtered_filter_ = display::Filter::Off;
+    bool filter_stale_ = true;
 
     SDL_Texture* overlay_ = nullptr;
     std::vector<std::uint32_t> overlay_pixels_;
