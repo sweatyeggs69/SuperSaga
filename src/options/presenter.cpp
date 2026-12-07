@@ -113,12 +113,14 @@ void Presenter::redraw(const std::string& prompt) {
     SDL_RenderTexture(renderer_, src, nullptr, &dst);
 
     // The overlay is a multiply mask at the exact output size, rebuilt only when it changes.
-    if (layout.dest.w != overlay_w_ || layout.dest.h != overlay_h_ || settings_.overlay != overlay_kind_ ||
+    // Overlays line up with the original pixel cells, so none is drawn over a smoothing filter.
+    const Overlay overlay = src == filtered_ ? Overlay::None : settings_.overlay;
+    if (layout.dest.w != overlay_w_ || layout.dest.h != overlay_h_ || overlay != overlay_kind_ ||
         settings_.overlay_strength != overlay_strength_ || screen_w_ != overlay_cells_) {
         overlay_cells_ = screen_w_;
         overlay_w_ = layout.dest.w;
         overlay_h_ = layout.dest.h;
-        overlay_kind_ = settings_.overlay;
+        overlay_kind_ = overlay;
         overlay_strength_ = settings_.overlay_strength;
         if (overlay_) SDL_DestroyTexture(overlay_);
         overlay_ = nullptr;
