@@ -1,7 +1,9 @@
 # Third-party notices
 
 SuperSaga's own code is licensed under the MIT License (see `LICENSE`). The downloadable builds
-include the following open-source components, each under its own license.
+include the following open-source components, each under its own license. Because the builds
+include xBRZ (GPL-3.0), each build as a whole is distributed under the GNU General Public License
+version 3; the source for every build is this repository at the matching release tag.
 
 ## SDL 3
 
@@ -148,4 +150,31 @@ freely, subject to the following restrictions:
 2. Altered source versions must be plainly marked as such, and must not be
    misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
+```
+
+## xBRZ
+
+xBRZ 1.9 pixel-art upscaling filter by Zenju, compiled in from `third_party/xbrz` (one small change,
+listed in `third_party/README.md`). https://sourceforge.net/projects/xbrz/
+
+```
+Copyright (C) Zenju (zenju AT gmx DOT de)
+
+Licensed under the GNU General Public License version 3. The full license text is in
+F1 > About, in third_party/xbrz/License.txt and at https://www.gnu.org/licenses/gpl-3.0.html
+```
+
+## hqx
+
+HQ2x, HQ3x and HQ4x pixel-art upscaling filters, compiled in from `third_party/hqx` (changes listed
+in `third_party/README.md`). https://github.com/grom358/hqx
+
+```
+Copyright (C) 2003 Maxim Stepin ( maxst@hiend3d.com )
+Copyright (C) 2010 Cameron Zemek ( grom@zeminvaders.net)
+
+This program is free software; you can redistribute it and/or modify it under the terms of the
+GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1
+of the License, or (at your option) any later version. The full license text is in
+third_party/hqx/COPYING.
 ```

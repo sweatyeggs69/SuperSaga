@@ -187,15 +187,28 @@ void display_tab(Config& config) {
                 "slow GBA screen to smooth it out. Blending averages frames to match. LCD "
                 "ghosting also leaves short trails like the real screen.");
 
+    const char* filter_labels[] = {"Off", "xBRZ", "HQx"};
+    int filter = int(s.filter);
+    if (ImGui::Combo("Smoothing filter", &filter, filter_labels, int(Filter::Count))) {
+        s.filter = Filter(filter);
+        if (s.filter != Filter::Off) s.overlay = Overlay::None;  // the two don't combine
+        changed = true;
+    }
+    help_marker("Rounds off the jagged steps on curves and diagonal edges while keeping the "
+                "picture sharp, for a smoother, painted look. xBRZ keeps more fine detail; HQx is "
+                "softer. Off shows the original pixels. Turning a filter on turns the screen "
+                "overlay off, since the two don't work together.");
+
     const char* overlay_labels[] = {"None", "Pixel grid", "LCD subpixels", "Scanlines"};
     int ov = int(s.overlay);
     if (ImGui::Combo("Screen overlay", &ov, overlay_labels, int(Overlay::Count))) {
         s.overlay = Overlay(ov);
+        if (s.overlay != Overlay::None) s.filter = Filter::Off;  // the two don't combine
         changed = true;
     }
     help_marker("Pixel grid draws thin lines between pixels like the GBA's visible pixel gaps. "
                 "LCD subpixels adds red, green and blue stripes. Overlays need at least 2x "
-                "scaling (3x for subpixels).");
+                "scaling (3x for subpixels). Turning an overlay on turns the smoothing filter off.");
     ImGui::BeginDisabled(s.overlay == Overlay::None);
     changed |= ImGui::SliderInt("Overlay strength", &s.overlay_strength, 0, 100, "%d%%");
     ImGui::EndDisabled();

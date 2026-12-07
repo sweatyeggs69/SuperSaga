@@ -50,6 +50,15 @@ const char* name(Blend b) {
     }
 }
 
+const char* name(Filter f) {
+    switch (f) {
+        case Filter::Off: return "Off";
+        case Filter::Xbrz: return "xBRZ";
+        case Filter::Hqx: return "HQx";
+        default: return "?";
+    }
+}
+
 const char* name(UiSize u) {
     switch (u) {
         case UiSize::Auto: return "Auto";
@@ -87,6 +96,7 @@ void store(const Settings& s, const Setter& set) {
     set("display.overlay_strength", std::to_string(s.overlay_strength));
     set("display.color", name(s.color));
     set("display.blend", name(s.blend));
+    set("display.filter", name(s.filter));
     set("display.ui_size", name(s.ui_size));
 }
 
@@ -99,6 +109,7 @@ Settings load(const Getter& get) {
     parse_enum(trim(get("display.overlay", "")), s.overlay);
     parse_enum(trim(get("display.color", "")), s.color);
     parse_enum(trim(get("display.blend", "")), s.blend);
+    parse_enum(trim(get("display.filter", "")), s.filter);
     parse_enum(trim(get("display.ui_size", "")), s.ui_size);
     try {
         s.overlay_strength = std::clamp(std::stoi(get("display.overlay_strength", "40")), 0, 100);

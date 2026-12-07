@@ -7,6 +7,7 @@
 
 #include "options/display.h"
 #include "options/turbo.h"
+#include "options/upscale.h"
 
 using namespace supersaga::display;
 
@@ -109,11 +110,13 @@ static void settings_roundtrip() {
     s.color = ColorMode::GbaLcd;
     s.blend = Blend::Ghost;
     s.ui_size = UiSize::P150;
+    s.filter = Filter::Hqx;
     store(s, [&](const std::string& k, const std::string& v) { kv[k] = v; });
     auto get = [&](const std::string& k, const std::string& d) { auto it = kv.find(k); return it == kv.end() ? d : it->second; };
     Settings t = load(get);
     CHECK(t.scale == s.scale && t.aspect == s.aspect && t.overlay == s.overlay);
     CHECK(t.overlay_strength == 70 && t.color == s.color && t.blend == s.blend && t.ui_size == UiSize::P150);
+    CHECK(t.filter == Filter::Hqx);
     kv["display.aspect"] = "4:3";  // removed (stretched) setting falls back to native
     kv["display.overlay_strength"] = "x";
     t = load(get);
@@ -198,7 +201,44 @@ static void ui_scaling() {
     CHECK(l.prescale == 0);
 }
 
+static void filters() {
+    // Factor follows the window's whole-number scale, between 2 and the filter's maximum.
+    CHECK(filter_factor(Filter::Off, 960) == 1);
+    CHECK(filter_factor(Filter::Xbrz, 160) == 2 && filter_factor(Filter::Hqx, 160) == 2);
+    CHECK(filter_factor(Filter::Xbrz, 640) == 4 && filter_factor(Filter::Xbrz, 700) == 4);
+    CHECK(filter_factor(Filter::Xbrz, 2160) == 6 && filter_factor(Filter::Hqx, 2160) == 4);
+
+    // Off and unsupported factors do nothing.
+    std::vector<std::uint32_t> src(kMaxWideWidth * kHeight, 0xFF336699u), out;
+    CHECK(!upscale(Filter::Off, 2, src.data(), kMaxWideWidth, kHeight, out) && out.empty());
+    CHECK(!upscale(Filter::Hqx, 5, src.data(), kMaxWideWidth, kHeight, out) && out.empty());
+
+    // Every factor gives the right size, and a flat color stays exactly that color.
+    for (Filter f : {Filter::Xbrz, Filter::Hqx})
+        for (int k = 2; k <= max_filter_factor(f); ++k) {
+            CHECK(upscale(f, k, src.data(), kMaxWideWidth, kHeight, out));
+            CHECK(out.size() == std::size_t(kMaxWideWidth * k * kHeight * k));
+            bool flat = true;
+            for (auto p : out) flat &= p == 0xFF336699u;
+            CHECK(flat);
+        }
+
+    // A diagonal edge gets in-between colors (it was smoothed), and the result is opaque.
+    for (int y = 0; y < kHeight; ++y)
+        for (int x = 0; x < kWidth; ++x) src[std::size_t(y * kWidth + x)] = x > y ? 0xFFFFFFFFu : 0xFF000000u;
+    for (Filter f : {Filter::Xbrz, Filter::Hqx}) {
+        CHECK(upscale(f, 4, src.data(), kWidth, kHeight, out));
+        bool mixed = false, opaque = true;
+        for (auto p : out) {
+            mixed |= p != 0xFFFFFFFFu && p != 0xFF000000u;
+            opaque &= (p >> 24) == 0xFF;
+        }
+        CHECK(mixed && opaque);
+    }
+}
+
 int main() {
+    filters();
     turbo();
     ui_scaling();
     layouts();

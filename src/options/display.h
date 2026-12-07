@@ -46,6 +46,10 @@ enum class ColorMode { Raw, GbaLcd, Count };
 // Ghost: exponential trail like the slow response of the original GBA LCD.
 enum class Blend { Off, Mix, Ghost, Count };
 
+// Pixel-art upscaling filter run on the frame before it is scaled to the window (see
+// upscale.h). Off draws the pixels as they are.
+enum class Filter { Off, Xbrz, Hqx, Count };
+
 // Size of the launcher and menus. Auto follows the system's display scaling and grows with
 // the window (see ui_scale); the others are fixed multiples of the system's display scaling.
 enum class UiSize { Auto, P100, P125, P150, P175, P200, Count };
@@ -57,6 +61,7 @@ struct Settings {
     int overlay_strength = 40;  // percent, 0..100
     ColorMode color = ColorMode::Raw;
     Blend blend = Blend::Off;
+    Filter filter = Filter::Off;
     UiSize ui_size = UiSize::Auto;
 };
 
@@ -65,6 +70,7 @@ const char* name(Aspect a);
 const char* name(Overlay o);
 const char* name(ColorMode c);
 const char* name(Blend b);
+const char* name(Filter f);
 const char* name(UiSize u);
 
 // Settings live in the app's key/value config under display.* keys. Missing keys and bad
