@@ -1,6 +1,7 @@
 #include "options/input.h"
 
 #include <algorithm>
+#include <tuple>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
@@ -430,6 +431,13 @@ std::string join_chords(const std::vector<Chord>& list) {
     return s;
 }
 
+// Combos are stored in one order, so Options+Create and Create+Options are the same combo.
+void normalize(Chord& c) {
+    std::sort(c.begin(), c.end(), [](const Binding& a, const Binding& b) {
+        return std::tie(a.kind, a.code, a.dir) < std::tie(b.kind, b.code, b.dir);
+    });
+}
+
 std::vector<Chord> split_chords(const std::string& text) {
     std::vector<Chord> out;
     size_t p = 0;
@@ -437,7 +445,8 @@ std::vector<Chord> split_chords(const std::string& text) {
         size_t bar = text.find(" | ", p);
         std::string item = trim(text.substr(p, bar == std::string::npos ? std::string::npos : bar - p));
         Chord c;
-        if (!item.empty() && chord_from_string(item, c) && std::find(out.begin(), out.end(), c) == out.end())
+        if (!item.empty() && chord_from_string(item, c) && (normalize(c), true) &&
+            std::find(out.begin(), out.end(), c) == out.end())
             out.push_back(std::move(c));
         if (bar == std::string::npos) break;
         p = bar + 3;
@@ -946,6 +955,7 @@ void Manager::advance() {
 }
 
 void Manager::assign_hotkey(Chord chord) {
+    normalize(chord);
     const Hotkey target = hotkey_remap_;
     hotkey_remap_ = Hotkey::Count;
     capture_.clear();

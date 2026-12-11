@@ -217,6 +217,16 @@ void chord_capture(Manager& m) {
     CHECK(!m.remapping());
     const auto& list = m.config().hotkeys[int(Hotkey::Launcher)];
     CHECK(!list.empty() && list.front().size() == 2);
+    // The same two buttons pressed the other way round are the same combo: it moves, not duplicates.
+    m.start_remap(Hotkey::SettingsMenu, Source::Controller);
+    ev(SDL_GAMEPAD_BUTTON_START, true);
+    ev(SDL_GAMEPAD_BUTTON_BACK, true);
+    ev(SDL_GAMEPAD_BUTTON_BACK, false);
+    ev(SDL_GAMEPAD_BUTTON_START, false);
+    const auto& launcher = m.config().hotkeys[int(Hotkey::Launcher)];
+    const auto& menu = m.config().hotkeys[int(Hotkey::SettingsMenu)];
+    CHECK(launcher.empty());
+    CHECK(!menu.empty() && menu.front().size() == 2 && menu.front()[0].code == SDL_GAMEPAD_BUTTON_BACK);
     release_all();
 }
 
