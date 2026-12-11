@@ -454,8 +454,7 @@ void controls_tab(input::Manager& in, Config& config) {
     ImGui::Spacing();
     theme::section("Shortcuts");
     ImGui::TextWrapped("For a controller shortcut, hold the buttons together (up to two) and "
-                       "let go. F1, F11 and Esc are kept for the menu and fullscreen. Back to launcher also "
-                       "works with the Home or PS button, where your system passes it to the game.");
+                       "let go. F1, F11 and Esc are kept for the menu and fullscreen.");
     const input::Hotkey hk_waiting = in.hotkey_remap_target();
     if (begin_bindings_table("shortcuts", "Action", ImGui::CalcTextSize(input::name(input::Hotkey::FastForwardToggle)).x)) {
         for (int i = 0; i < input::kHotkeyCount; ++i) {
