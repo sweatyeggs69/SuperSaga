@@ -123,6 +123,7 @@ private:
     rumble::Watcher rumble_watch_;
     rumble::Player rumble_player_;
     void play_rumble(const rumble::Pattern& p);
+    void update_cursor(bool playing);
     void stop_rumble();  // and forget the last frame (the game is paused, rewound or reloaded)
     const gba::Gba* rewind_owner_ = nullptr;  // the game the history belongs to
     int rewind_tick_ = 0;
@@ -195,6 +196,9 @@ private:
     bool running_ = true;
     double game_started_at_ = 0;
     bool menu_was_open_ = false;
+    // Mouse cursor auto-hide during fullscreen play (see update_cursor).
+    Uint64 last_mouse_move_ns_ = 0;
+    bool cursor_hidden_ = false;
 
     // Frame pacing: with vsync on a ~60 Hz display one emulated frame per refresh; otherwise a
     // time accumulator; without vsync, sleep-based pacing.
@@ -484,6 +488,7 @@ void App::handle_event(const SDL_Event& e) {
 }
 
 bool App::route_event(const SDL_Event& e) {
+    if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) last_mouse_move_ns_ = SDL_GetTicksNS();
     if (e.type == SDL_EVENT_QUIT) { running_ = false; return false; }
     if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED || e.type == SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED)
         update_refresh_rate();
@@ -1693,6 +1698,27 @@ void App::draw_ui() {
     toast::draw();
 }
 
+// Hides the mouse cursor while the game is playing fullscreen with the window focused, so it
+// doesn't sit on top of the picture. Moving the mouse shows it again for a couple of seconds, and
+// it always shows in the launcher and the settings menu. ImGui is told to leave the cursor alone
+// while hidden, so a save-state toast doesn't bring it back.
+void App::update_cursor(bool playing) {
+    constexpr Uint64 kShowAfterMoveNs = 2'000'000'000ull;
+    const SDL_WindowFlags flags = SDL_GetWindowFlags(window_);
+    const bool hide = playing && (flags & SDL_WINDOW_FULLSCREEN) && (flags & SDL_WINDOW_INPUT_FOCUS) &&
+                      SDL_GetTicksNS() - last_mouse_move_ns_ > kShowAfterMoveNs;
+    if (hide == cursor_hidden_) return;
+    cursor_hidden_ = hide;
+    ImGuiIO& io = ImGui::GetIO();
+    if (hide) {
+        io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+        SDL_HideCursor();
+    } else {
+        io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
+        SDL_ShowCursor();
+    }
+}
+
 int App::run() {
     for (size_t p = 0; p < opt_.input_script.size();) {
         size_t comma = opt_.input_script.find(',', p);
@@ -1842,6 +1868,7 @@ int App::run() {
             if (game_) game_->set_wide_margin(game::kWidescreen ? display::wide_margin(presenter_->settings().aspect) : 0);
         }
         menu_was_open_ = menu;
+        update_cursor(screen_ == Screen::Game && !menu);
 
         bool toast = toast::active();
         if (screen_ == Screen::Game && !menu) {
