@@ -3,7 +3,7 @@
 The launcher shows the notes for a new version once, the first time it starts after an update.
 Each release adds a `## X.Y.Z` section at the top. A version with no section shows nothing.
 
-## 1.9.0
+## 1.8.1
 
 - **What's new window**: Shows what changed, once after each update. Close it with the X in the corner.
 - **Controller shortcuts**: Settings > Controls > Shortcuts has "Settings menu" (Back+Start by default) and "Back to launcher". Both take button combinations.
