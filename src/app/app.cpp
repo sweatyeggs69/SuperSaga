@@ -32,6 +32,7 @@
 #include "app/licenses.h"
 #include "app/theme.h"
 #include "app/toast.h"
+#include "app/whats_new.h"
 #include "game.h"
 #include "gba/gba.h"
 #include "options/input.h"
@@ -45,6 +46,8 @@ extern const unsigned supersaga_image_logo_size;
 // The app icon (512x512 PNG, rendered by supersaga_icon), also used for the window icon.
 extern const unsigned char supersaga_image_icon[];
 extern const unsigned supersaga_image_icon_size;
+extern const unsigned char supersaga_text_whatsnew[];
+extern const unsigned supersaga_text_whatsnew_size;
 #include "sha1.h"
 #include "update/update_ui.h"
 #include "update/updater.h"
@@ -100,6 +103,9 @@ private:
     void draw_ui();
     void draw_first_run();
     void draw_launcher();
+    void draw_whats_new();  // the "What's new" window over the launcher, once per update
+    std::vector<whats_new::Section> whats_new_;
+    bool whats_new_checked_ = false;
     void draw_game_tab(Config& config);
     void draw_save_section();
     void draw_shortcut_controls(bool big);
@@ -460,7 +466,7 @@ void App::start_game() {
     if (audio_) SDL_ClearAudioStream(audio_);
     presenter_->reload();
     controls_->reload();
-    presenter_->show_message("F1 or Esc: settings menu", 3.0);
+    if (config_.get_bool("osd.startup", true)) presenter_->show_message("F1 or Esc: settings menu", 3.0);
     set_options_menu_quit_handler([this] { return_to_launcher(); });
 }
 
@@ -534,7 +540,11 @@ bool App::route_input(const SDL_Event& e, bool key) {
     }
     if (key && e.key.key == SDLK_F1 && screen_ != Screen::FirstRun) { set_menu_open(true); return false; }
     if (screen_ == Screen::Game) {
-        if (controls_->handle_event(e)) return true;  // gamepad hotplug / remap capture
+        if (controls_->handle_event(e)) {  // gamepad hotplug / remap capture / shortcuts
+            if (controls_->take_menu_request()) set_menu_open(true);
+            if (controls_->take_launcher_request()) return_to_launcher();
+            return true;
+        }
         if (key && e.key.key == SDLK_ESCAPE) {
             if (opt_.test_pattern && !rom_.ok) { running_ = false; return false; }
             set_menu_open(true);
@@ -793,7 +803,11 @@ void App::begin_card(const char* id, ImVec2 size) {
     ImGui::PopStyleColor();
 }
 
-void App::end_card() { ImGui::End(); }
+void App::end_card() {
+    // Up from the top button wraps to the bottom one (Quit) and Down from the bottom to the top.
+    ImGui::NavMoveRequestTryWrapping(ImGui::GetCurrentWindow(), ImGuiNavMoveFlags_LoopY);
+    ImGui::End();
+}
 
 // The logo at the top of the launcher cards: the same height in every port.
 void App::draw_card_logo() {
@@ -852,6 +866,90 @@ std::string time_ago(std::time_t t) {
 }
 }  // namespace
 
+// "What's new": after an update, the notes for the versions this player has not seen yet
+// (WHATSNEW.md, compiled in). Closed with the X, Esc or B; it then stays closed until the next update.
+void App::draw_whats_new() {
+    static const std::string title = "What's new in SuperSaga " SUPERSAGA_VERSION;
+    const char* kTitle = title.c_str();
+    if (!whats_new_checked_) {
+        whats_new_checked_ = true;
+        if (opt_.frames < 0 || std::getenv("SUPERSAGA_WHATS_NEW")) {
+            const std::string_view notes(reinterpret_cast<const char*>(supersaga_text_whatsnew), supersaga_text_whatsnew_size);
+            whats_new_ = whats_new::unseen(notes, SUPERSAGA_VERSION, config_.get_string("whatsnew.seen"));
+            if (whats_new_.empty() && opt_.frames < 0) config_.set_string("whatsnew.seen", SUPERSAGA_VERSION);
+        }
+    }
+    if (whats_new_.empty()) return;
+    if (!ImGui::IsPopupOpen(kTitle)) ImGui::OpenPopup(kTitle);
+    const auto& c = theme::palette();
+    const ImVec2 ds = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(ds.x * 0.5f, ds.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(std::min(520.0f, ds.x - 40), 0), ImGuiCond_Always);
+    bool open = true;
+    if (ImGui::BeginPopupModal(kTitle, &open, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) {
+        ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, std::max(120.0f, ds.y * 0.6f)));
+        ImGui::BeginChild("##notes", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY);
+        ImGui::PushTextWrapPos(0);
+        bool first = true;
+        for (const auto& s : whats_new_) {
+            if (!first) ImGui::Dummy(ImVec2(0, 8));
+            first = false;
+            if (whats_new_.size() > 1) {
+                ImGui::PushFont(theme::font_small());
+                ImGui::TextColored(c.ink_faint, "VERSION %s", s.version.c_str());
+                ImGui::PopFont();
+            }
+            std::string_view body = s.body;
+            bool first_item = true;
+            while (!body.empty()) {
+                const size_t nl = body.find('\n');
+                std::string line(body.substr(0, nl));
+                body = nl == std::string_view::npos ? std::string_view() : body.substr(nl + 1);
+                if (line.rfind("- ", 0) == 0 || line.rfind("* ", 0) == 0) line.erase(0, 2);
+                if (line.empty()) {
+                    ImGui::Dummy(ImVec2(0, 2));
+                    continue;
+                }
+                // "**Name**: what it does" shows the name as a heading over the description.
+                std::string head;
+                if (line.rfind("**", 0) == 0) {
+                    const size_t end = line.find("**", 2);
+                    if (end != std::string::npos) {
+                        head = line.substr(2, end - 2);
+                        line.erase(0, end + 2);
+                        if (!line.empty() && line[0] == ':') line.erase(0, 1);
+                        while (!line.empty() && line[0] == ' ') line.erase(0, 1);
+                    }
+                }
+                for (size_t p; (p = line.find("**")) != std::string::npos;) line.erase(p, 2);
+                if (!head.empty()) {
+                    if (!first_item) ImGui::Dummy(ImVec2(0, 6));
+                    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 2.0f));
+                    ImGui::TextColored(c.ink, "%s", head.c_str());
+                    ImGui::PopStyleVar();
+                }
+                first_item = false;
+                if (!line.empty()) {
+                    ImGui::PushStyleColor(ImGuiCol_Text, head.empty() ? c.ink : c.ink_muted);
+                    ImGui::TextUnformatted(line.c_str());
+                    ImGui::PopStyleColor();
+                }
+            }
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::EndChild();
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)) {
+            ImGui::CloseCurrentPopup();
+            open = false;
+        }
+        ImGui::EndPopup();
+    }
+    if (!open) {
+        whats_new_.clear();
+        config_.set_string("whatsnew.seen", SUPERSAGA_VERSION);
+    }
+}
+
 void App::draw_launcher() {
     const auto& c = theme::palette();
     using theme::ButtonKind;
@@ -907,6 +1005,7 @@ void App::draw_launcher() {
         ImGui::PopFont();
     }
     update_ui::draw_launcher_notice(*updater_, config_);
+    draw_whats_new();
 
     // Footer: ROM status on the left, most recent save state and version on the right.
     constexpr float kFooterTrim = 10.0f;
@@ -983,6 +1082,8 @@ std::string App::hotkey_hint(bool brief) const {
 }
 
 void App::show_toast(const std::string& text, int slot, toast::Style style) {
+    // Settings > Display > On-screen messages > Save and load. Warnings still show.
+    if (style != toast::Style::Warning && !config_.get_bool("osd.states", true)) return;
     std::vector<std::uint8_t> rgba;
     if (slot >= 0 && store_) {
         const states::SlotInfo& i = store_->info(slot);
@@ -1759,6 +1860,9 @@ int App::run() {
     if (opt_.test_pattern && screen_ != Screen::Game) start_game();
     if (screen_ != Screen::Game) {
         screen_ = rom_.ok ? Screen::Launcher : Screen::FirstRun;
+        // A new player has nothing to compare with: start counting from this version.
+        if (!rom_.ok && opt_.frames < 0 && config_.get_string("whatsnew.seen").empty())
+            config_.set_string("whatsnew.seen", SUPERSAGA_VERSION);
         start_attract();
     }
     if (opt_.open_settings && screen_ != Screen::FirstRun) {
@@ -1895,6 +1999,8 @@ int App::run() {
             }
             SDL_RenderPresent(renderer_);
             std::string msg = controls_->take_message();
+            // Settings > Display > On-screen messages > Controller connected.
+            if (!config_.get_bool("osd.controller", true) && msg.rfind("Controller ", 0) == 0) msg.clear();
             if (!msg.empty()) presenter_->show_message(msg);
         } else {
             new_ui_frame();

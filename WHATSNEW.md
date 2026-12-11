@@ -1,0 +1,16 @@
+# What's new in SuperSaga
+
+The launcher shows the notes for a new version once, the first time it starts after an update.
+Each release adds a `## X.Y.Z` section at the top. A version with no section shows nothing.
+
+## 1.9.0
+
+- **What's new window**: Shows what changed, once after each update. Close it with the X in the corner.
+- **Controller shortcuts**: Settings > Controls > Shortcuts has "Settings menu" (Back+Start by default) and "Back to launcher". Both take button combinations.
+- **On-screen messages**: Settings > Display can turn off the startup hint, the controller connected message and the save and load messages.
+- **Menus wrap around**: Pressing Up on the first item jumps to the last one, in the launcher and in the settings sidebar.
+- **Hidden cursor**: In fullscreen, the mouse pointer hides after two seconds without moving.
+
+## 1.8.0
+
+- **Smoothing filters**: Settings > Display > Smoothing filter offers xBRZ and HQx. They are off by default.
