@@ -178,7 +178,7 @@ private:
     void save() const;
     void assign(const Binding& b);
     void advance();
-    void assign_hotkey(const Chord& c);
+    void assign_hotkey(Chord c);  // by value: callers pass capture_, which it clears
     void fire(Hotkey h);
 
     SettingsIO io_;

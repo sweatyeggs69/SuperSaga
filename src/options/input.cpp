@@ -945,7 +945,7 @@ void Manager::advance() {
     }
 }
 
-void Manager::assign_hotkey(const Chord& chord) {
+void Manager::assign_hotkey(Chord chord) {
     const Hotkey target = hotkey_remap_;
     hotkey_remap_ = Hotkey::Count;
     capture_.clear();

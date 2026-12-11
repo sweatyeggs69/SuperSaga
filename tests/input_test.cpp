@@ -197,6 +197,29 @@ void shortcuts(Manager& m) {
     release_all();
     supersaga::states::set_hotkeys({});
 }
+// Binding a shortcut to two controller buttons: hold both, let go.
+void chord_capture(Manager& m) {
+    const SDL_JoystickID id = SDL_GetJoystickID(g_joy);
+    auto ev = [&](SDL_GamepadButton b, bool down) {
+        SDL_Event e{};
+        e.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
+        e.gbutton.which = id;
+        e.gbutton.button = Uint8(b);
+        e.gbutton.down = down;
+        press(b, down);
+        return m.handle_event(e);
+    };
+    m.start_remap(Hotkey::Launcher, Source::Controller);
+    CHECK(ev(SDL_GAMEPAD_BUTTON_BACK, true));
+    CHECK(ev(SDL_GAMEPAD_BUTTON_START, true));
+    ev(SDL_GAMEPAD_BUTTON_START, false);
+    ev(SDL_GAMEPAD_BUTTON_BACK, false);
+    CHECK(!m.remapping());
+    const auto& list = m.config().hotkeys[int(Hotkey::Launcher)];
+    CHECK(!list.empty() && list.front().size() == 2);
+    release_all();
+}
+
 void binding_strings() {
     const Binding samples[] = {
         {Binding::Kind::JoyButton, 12, 0},         {Binding::Kind::JoyAxis, 4, -1},
@@ -440,6 +463,7 @@ int main() {
         Manager m(io);
         gamepad(m);
         shortcuts(m);
+        chord_capture(m);
         CHECK(m.poll_frame() == 0);
     }
     {
