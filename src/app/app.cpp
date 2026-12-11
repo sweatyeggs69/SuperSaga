@@ -460,7 +460,7 @@ void App::start_game() {
     if (audio_) SDL_ClearAudioStream(audio_);
     presenter_->reload();
     controls_->reload();
-    presenter_->show_message("F1 or Esc: settings menu", 3.0);
+    if (config_.get_bool("osd.startup", true)) presenter_->show_message("F1 or Esc: settings menu", 3.0);
     set_options_menu_quit_handler([this] { return_to_launcher(); });
 }
 
@@ -534,7 +534,11 @@ bool App::route_input(const SDL_Event& e, bool key) {
     }
     if (key && e.key.key == SDLK_F1 && screen_ != Screen::FirstRun) { set_menu_open(true); return false; }
     if (screen_ == Screen::Game) {
-        if (controls_->handle_event(e)) return true;  // gamepad hotplug / remap capture
+        if (controls_->handle_event(e)) {  // gamepad hotplug / remap capture / shortcuts
+            if (controls_->take_menu_request()) set_menu_open(true);
+            if (controls_->take_launcher_request()) return_to_launcher();
+            return true;
+        }
         if (key && e.key.key == SDLK_ESCAPE) {
             if (opt_.test_pattern && !rom_.ok) { running_ = false; return false; }
             set_menu_open(true);
@@ -793,7 +797,11 @@ void App::begin_card(const char* id, ImVec2 size) {
     ImGui::PopStyleColor();
 }
 
-void App::end_card() { ImGui::End(); }
+void App::end_card() {
+    // Up from the top button wraps to the bottom one (Quit) and Down from the bottom to the top.
+    ImGui::NavMoveRequestTryWrapping(ImGui::GetCurrentWindow(), ImGuiNavMoveFlags_LoopY);
+    ImGui::End();
+}
 
 // The logo at the top of the launcher cards: the same height in every port.
 void App::draw_card_logo() {
@@ -983,6 +991,8 @@ std::string App::hotkey_hint(bool brief) const {
 }
 
 void App::show_toast(const std::string& text, int slot, toast::Style style) {
+    // Settings > Display > On-screen messages > Save and load. Warnings still show.
+    if (style != toast::Style::Warning && !config_.get_bool("osd.states", true)) return;
     std::vector<std::uint8_t> rgba;
     if (slot >= 0 && store_) {
         const states::SlotInfo& i = store_->info(slot);
@@ -1895,6 +1905,8 @@ int App::run() {
             }
             SDL_RenderPresent(renderer_);
             std::string msg = controls_->take_message();
+            // Settings > Display > On-screen messages > Controller connected.
+            if (!config_.get_bool("osd.controller", true) && msg.rfind("Controller ", 0) == 0) msg.clear();
             if (!msg.empty()) presenter_->show_message(msg);
         } else {
             new_ui_frame();

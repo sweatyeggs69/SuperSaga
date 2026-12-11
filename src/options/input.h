@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "options/settings_io.h"
@@ -48,8 +49,10 @@ std::string display_name(const Binding& b);
 // Emulator shortcuts, stored as input.hotkey.<id> (id from key_name). Each shortcut is a list of
 // chords. A chord is one keyboard key, or one or two controller buttons held together.
 // FastForward and Rewind work while held (see Manager::hotkey_held); FastForwardToggle turns fast
-// forward on and off with each press.
-enum class Hotkey { SaveState, SaveNewSlot, LoadState, SlotPrev, SlotNext, FastForward, FastForwardToggle, Rewind, Count };
+// forward on and off with each press. SettingsMenu opens the F1 menu and Launcher goes back to the
+// launcher during play (Manager::take_menu_request / take_launcher_request); F1 and Esc always
+// open the menu too.
+enum class Hotkey { SaveState, SaveNewSlot, LoadState, SlotPrev, SlotNext, FastForward, FastForwardToggle, Rewind, SettingsMenu, Launcher, Count };
 inline constexpr int kHotkeyCount = static_cast<int>(Hotkey::Count);
 const char* name(Hotkey h);      // "Save state"
 const char* key_name(Hotkey h);  // "save_state"
@@ -109,6 +112,9 @@ public:
     // fast forward and rewind). Always false while remapping or with shortcuts off.
     bool hotkey_held(Hotkey h) const;
     // Fast forward latched on by the toggle shortcut.
+    // True once after the Settings menu or Launcher shortcut fired (the app opens it).
+    bool take_menu_request() { return std::exchange(menu_request_, false); }
+    bool take_launcher_request() { return std::exchange(launcher_request_, false); }
     bool fast_forward_latched() const { return ff_latched_; }
     void set_fast_forward_latched(bool on) { ff_latched_ = on; }
 
@@ -188,6 +194,7 @@ private:
     std::string message_;
     Hotkey hotkey_remap_ = Hotkey::Count;
     bool shortcuts_enabled_ = true;
+    bool menu_request_ = false, launcher_request_ = false;
     bool ff_latched_ = false;
     Chord capture_;  // controller buttons held while rebinding a shortcut
     // Controller buttons that just fired a shortcut; kept away from the game until released.

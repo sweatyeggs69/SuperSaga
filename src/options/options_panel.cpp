@@ -215,6 +215,19 @@ void display_tab(Config& config) {
 
     if (changed) store(s, [&](const std::string& k, const std::string& v) { config.set(k, v); });
 
+    // Messages drawn over the game. Warnings and errors always show.
+    theme::section("On-screen messages");
+    bool osd_startup = config.get_bool("osd.startup", true);
+    if (theme::toggle("Startup hint", &osd_startup)) config.set_bool("osd.startup", osd_startup);
+    help_marker("The \"F1 or Esc: settings menu\" reminder shown for a few seconds when the game starts.");
+    bool osd_controller = config.get_bool("osd.controller", true);
+    if (theme::toggle("Controller connected", &osd_controller)) config.set_bool("osd.controller", osd_controller);
+    help_marker("The message when a controller is connected or disconnected.");
+    bool osd_states = config.get_bool("osd.states", true);
+    if (theme::toggle("Save and load", &osd_states)) config.set_bool("osd.states", osd_states);
+    help_marker("The notice with a thumbnail after saving or loading a state, or changing the save "
+                "state slot. Problems, like a full or empty slot, always show.");
+
 }
 
 // Key bindings tables: a name column, then one column per device, each cell a field that
@@ -441,7 +454,8 @@ void controls_tab(input::Manager& in, Config& config) {
     ImGui::Spacing();
     theme::section("Shortcuts");
     ImGui::TextWrapped("For a controller shortcut, hold the buttons together (up to two) and "
-                       "let go. F1, F11 and Esc are kept for the menu and fullscreen.");
+                       "let go. F1, F11 and Esc are kept for the menu and fullscreen. Back to launcher also "
+                       "works with the Home or PS button, where your system passes it to the game.");
     const input::Hotkey hk_waiting = in.hotkey_remap_target();
     if (begin_bindings_table("shortcuts", "Action", ImGui::CalcTextSize(input::name(input::Hotkey::FastForwardToggle)).x)) {
         for (int i = 0; i < input::kHotkeyCount; ++i) {
@@ -700,8 +714,9 @@ void update_focus_hops(PanelState& st, bool& open) {
     const bool right = any_pressed({ImGuiKey_RightArrow, ImGuiKey_GamepadDpadRight, ImGuiKey_GamepadLStickRight});
     if (it != st.sidebar.end()) {
         if (up || down || left || right) ImGui::NavMoveRequestCancel();  // handled here instead
-        if (up && it != st.sidebar.begin()) st.focus_target = std::prev(it)->id;
-        if (down && std::next(it) != st.sidebar.end()) st.focus_target = std::next(it)->id;
+        // Up from the first entry wraps to the last (Quit) and Down from the last to the first.
+        if (up) st.focus_target = it != st.sidebar.begin() ? std::prev(it)->id : st.sidebar.back().id;
+        if (down) st.focus_target = std::next(it) != st.sidebar.end() ? std::next(it)->id : st.sidebar.front().id;
         if (right) {
             if (!it->page.empty()) st.current_tab = it->page;
             st.focus_page = true;

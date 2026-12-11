@@ -362,6 +362,8 @@ const char* name(Hotkey h) {
         case Hotkey::FastForward: return "Fast forward (hold)";
         case Hotkey::FastForwardToggle: return "Fast forward (toggle)";
         case Hotkey::Rewind: return "Rewind (hold)";
+        case Hotkey::SettingsMenu: return "Settings menu";
+        case Hotkey::Launcher: return "Back to launcher";
         default: return "?";
     }
 }
@@ -376,6 +378,8 @@ const char* key_name(Hotkey h) {
         case Hotkey::FastForward: return "fast_forward";
         case Hotkey::FastForwardToggle: return "fast_forward_toggle";
         case Hotkey::Rewind: return "rewind";
+        case Hotkey::SettingsMenu: return "settings_menu";
+        case Hotkey::Launcher: return "launcher";
         default: return "?";
     }
 }
@@ -467,6 +471,9 @@ Config default_config() {
     // stick to rewind. The toggle starts unbound.
     hk(Hotkey::FastForward) = {{key(SDL_SCANCODE_TAB)}, {pad(SDL_GAMEPAD_BUTTON_RIGHT_STICK)}};
     hk(Hotkey::Rewind) = {{key(SDL_SCANCODE_GRAVE)}, {pad(SDL_GAMEPAD_BUTTON_LEFT_STICK)}};
+    // Back + Start opens the settings menu from a controller. Back to launcher starts unbound
+    // (bind the Home / PS button or another pair in Controls > Shortcuts).
+    hk(Hotkey::SettingsMenu) = {{pad(SDL_GAMEPAD_BUTTON_BACK), pad(SDL_GAMEPAD_BUTTON_START)}};
     return c;
 }
 
@@ -973,6 +980,8 @@ void Manager::fire(Hotkey h) {
             ff_latched_ = !ff_latched_;
             message_ = ff_latched_ ? "Fast forward on" : "Fast forward off";
             break;
+        case Hotkey::SettingsMenu: menu_request_ = true; break;
+        case Hotkey::Launcher: launcher_request_ = true; break;
         default: break;  // FastForward and Rewind are read with hotkey_held()
     }
 }
