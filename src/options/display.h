@@ -40,7 +40,9 @@ enum class Overlay { None, Grid, Lcd, Scanlines, Count };
 
 // Raw: BGR555 expanded straight to RGB888 (what most emulators show by default).
 // GbaLcd: emulates the washed out, low contrast color response of the original GBA screen.
-enum class ColorMode { Raw, GbaLcd, Count };
+// Vivid: deeper, more saturated colors (the game's palette was brightened for the unlit
+// GBA screen, so on a PC monitor it looks washed out). Hues and grays stay the same.
+enum class ColorMode { Raw, GbaLcd, Vivid, Count };
 
 // Mix: average of this frame and the previous one (fixes 30 Hz flicker effects).
 // Ghost: exponential trail like the slow response of the original GBA LCD.
