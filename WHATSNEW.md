@@ -3,6 +3,10 @@
 The launcher shows the notes for a new version once, the first time it starts after an update.
 Each release adds a `## X.Y.Z` section at the top. A version with no section shows nothing.
 
+## 1.9.1
+
+- **Vivid colors**: Toned down a little, with about 10% less saturation.
+
 ## 1.9.0
 
 - **Vivid colors**: Settings > Display > Colors has a new Vivid choice with deeper, richer colors for modern monitors. Luigi stays green. The old "Original GBA screen colors" switch is now the Original GBA screen choice in the same list.

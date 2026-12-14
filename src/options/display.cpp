@@ -222,7 +222,7 @@ ColorPipeline::ColorPipeline() {
         // more saturation around each color's own brightness and a little extra contrast.
         // Black, white and grays map to grays, and hues don't shift, so Luigi stays green.
         {
-            constexpr double tone = 1.18, sat = 1.38, contrast = 1.06;
+            constexpr double tone = 1.18, sat = 1.24, contrast = 1.06;
             double c[3] = {std::pow(expand(r5), tone), std::pow(expand(g5), tone), std::pow(expand(b5), tone)};
             const double luma = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
             for (double& v : c) {
