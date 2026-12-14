@@ -164,13 +164,21 @@ void display_tab(Config& config) {
                 "of your system's display scaling.");
 
     theme::section("Look");
-    bool gba_colors = s.color == ColorMode::GbaLcd;
-    if (theme::toggle("Original GBA screen colors", &gba_colors)) {
-        s.color = gba_colors ? ColorMode::GbaLcd : ColorMode::Raw;
-        changed = true;
+    {
+        const char* labels[] = {"Game colors", "Original GBA screen", "Vivid"};
+        if (ImGui::BeginCombo("Colors", labels[int(s.color)])) {
+            for (int i = 0; i < int(ColorMode::Count); ++i)
+                if (ImGui::Selectable(labels[i], int(s.color) == i)) {
+                    s.color = ColorMode(i);
+                    changed = true;
+                }
+            ImGui::EndCombo();
+        }
     }
-    help_marker("Softer, less saturated colors like the original unlit GBA screen. The game's "
-                "colors were chosen for that screen, so this is how they were meant to look.");
+    help_marker("Game colors: exactly as the game draws them. Original GBA screen: softer, less "
+                "saturated colors like the unlit GBA screen the palette was made for. Vivid: "
+                "deeper, richer colors for a modern monitor, since the game's palette was "
+                "brightened for that dark screen.");
 
     if (ImGui::BeginCombo("Frame blending", s.blend == Blend::Off ? "Off"
                                            : s.blend == Blend::Mix ? "Blend two frames"

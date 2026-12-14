@@ -37,6 +37,7 @@ const char* name(ColorMode c) {
     switch (c) {
         case ColorMode::Raw: return "Raw";
         case ColorMode::GbaLcd: return "GBA LCD";
+        case ColorMode::Vivid: return "Vivid";
         default: return "?";
     }
 }
@@ -216,6 +217,24 @@ ColorPipeline::ColorPipeline() {
         const double g = std::pow((30 * lb + 230 * lg + 10 * lr) / 255.0, 1.0 / out_gamma) * scale;
         const double b = std::pow((220 * lb + 10 * lg + 50 * lr) / 255.0, 1.0 / out_gamma) * scale;
         lut_[int(ColorMode::GbaLcd)][i] = pack(r, g, b);
+
+        // Vivid: a slightly darker tone curve (the palette was lifted for the GBA screen), then
+        // more saturation around each color's own brightness and a little extra contrast.
+        // Black, white and grays map to grays, and hues don't shift, so Luigi stays green.
+        {
+            constexpr double tone = 1.18, sat = 1.38, contrast = 1.06;
+            double c[3] = {std::pow(expand(r5), tone), std::pow(expand(g5), tone), std::pow(expand(b5), tone)};
+            const double luma = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            for (double& v : c) {
+                v = luma + (v - luma) * sat;
+                v = (v - 0.5) * contrast + 0.5;
+                v = std::clamp(v, 0.0, 1.0);
+            }
+            // Keep pure black and white exact.
+            if (i == 0) c[0] = c[1] = c[2] = 0.0;
+            if (i == 0x7FFF) c[0] = c[1] = c[2] = 1.0;
+            lut_[int(ColorMode::Vivid)][i] = pack(c[0], c[1], c[2]);
+        }
     }
 }
 
