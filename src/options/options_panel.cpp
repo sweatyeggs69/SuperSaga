@@ -179,6 +179,11 @@ void display_tab(Config& config) {
                 "saturated colors like the unlit GBA screen the palette was made for. Vivid: "
                 "deeper, richer colors for a modern monitor, since the game's palette was "
                 "brightened for that dark screen.");
+    if (s.color == ColorMode::Vivid) {
+        changed |= ImGui::SliderInt("Vivid strength", &s.vivid_strength, 0, 100, "%d%%");
+        help_marker("How far Vivid moves from the game's colors: 0% is the original colors, "
+                    "100% the full effect.");
+    }
 
     if (ImGui::BeginCombo("Frame blending", s.blend == Blend::Off ? "Off"
                                            : s.blend == Blend::Mix ? "Blend two frames"

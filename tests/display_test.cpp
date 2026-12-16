@@ -77,6 +77,18 @@ static void colors() {
         const std::uint32_t lg = c.lookup(0x03E0 | 6 | (6 << 10), ColorMode::Vivid);  // a green like Luigi's
         CHECK(ch(lg, 8) > ch(lg, 16) && ch(lg, 8) > ch(lg, 0));       // still green
     }
+    // Vivid strength: 0% is the game's colors, and a weaker setting saturates less.
+    {
+        ColorPipeline v;
+        auto ch = [](std::uint32_t p, int s) { return int((p >> s) & 0xFF); };
+        const int full_green = ch(v.lookup(0x2A1F, ColorMode::Vivid), 8);
+        v.set_vivid_strength(50);
+        const int half_green = ch(v.lookup(0x2A1F, ColorMode::Vivid), 8);
+        CHECK(half_green > full_green && half_green < ch(v.lookup(0x2A1F, ColorMode::Raw), 8));
+        v.set_vivid_strength(0);
+        for (std::uint16_t px : {std::uint16_t(0x2A1F), std::uint16_t(0x03E6), std::uint16_t(0x1234)})
+            CHECK(v.lookup(px, ColorMode::Vivid) == v.lookup(px, ColorMode::Raw));
+    }
     const std::uint32_t w = c.lookup(0x7FFF, ColorMode::GbaLcd);
     CHECK((w & 0xFF) < 255 && (w & 0xFF) > 200);
     const std::uint32_t r = c.lookup(0x001F, ColorMode::GbaLcd);

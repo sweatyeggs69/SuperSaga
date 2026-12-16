@@ -95,6 +95,7 @@ void store(const Settings& s, const Setter& set) {
     set("display.aspect", name(s.aspect));
     set("display.overlay", name(s.overlay));
     set("display.overlay_strength", std::to_string(s.overlay_strength));
+    set("display.vivid_strength", std::to_string(s.vivid_strength));
     set("display.color", name(s.color));
     set("display.blend", name(s.blend));
     set("display.filter", name(s.filter));
@@ -114,6 +115,10 @@ Settings load(const Getter& get) {
     parse_enum(trim(get("display.ui_size", "")), s.ui_size);
     try {
         s.overlay_strength = std::clamp(std::stoi(get("display.overlay_strength", "40")), 0, 100);
+    } catch (...) {
+    }
+    try {
+        s.vivid_strength = std::clamp(std::stoi(get("display.vivid_strength", "100")), 0, 100);
     } catch (...) {
     }
     return s;
@@ -217,24 +222,39 @@ ColorPipeline::ColorPipeline() {
         const double g = std::pow((30 * lb + 230 * lg + 10 * lr) / 255.0, 1.0 / out_gamma) * scale;
         const double b = std::pow((220 * lb + 10 * lg + 50 * lr) / 255.0, 1.0 / out_gamma) * scale;
         lut_[int(ColorMode::GbaLcd)][i] = pack(r, g, b);
+    }
+    set_vivid_strength(100);
+}
 
-        // Vivid: a slightly darker tone curve (the palette was lifted for the GBA screen), then
-        // more saturation around each color's own brightness and a little extra contrast.
-        // Black, white and grays map to grays, and hues don't shift, so Luigi stays green.
-        {
-            constexpr double tone = 1.18, sat = 1.24, contrast = 1.06;
-            double c[3] = {std::pow(expand(r5), tone), std::pow(expand(g5), tone), std::pow(expand(b5), tone)};
-            const double luma = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-            for (double& v : c) {
-                v = luma + (v - luma) * sat;
-                v = (v - 0.5) * contrast + 0.5;
-                v = std::clamp(v, 0.0, 1.0);
-            }
-            // Keep pure black and white exact.
-            if (i == 0) c[0] = c[1] = c[2] = 0.0;
-            if (i == 0x7FFF) c[0] = c[1] = c[2] = 1.0;
-            lut_[int(ColorMode::Vivid)][i] = pack(c[0], c[1], c[2]);
+void ColorPipeline::set_vivid_strength(int percent) {
+    percent = std::clamp(percent, 0, 100);
+    if (percent == vivid_strength_) return;
+    vivid_strength_ = percent;
+    // Vivid: a slightly darker tone curve (the palette was lifted for the GBA screen), then
+    // more saturation around each color's own brightness and a little extra contrast.
+    // Black, white and grays map to grays, and hues don't shift, so Luigi stays green.
+    // The strength scales all three steps, so 0% is exactly the game's colors.
+    auto& lut = lut_[int(ColorMode::Vivid)];
+    if (percent == 0) {
+        lut = lut_[int(ColorMode::Raw)];
+        return;
+    }
+    const double k = percent / 100.0;
+    const double tone = 1.0 + 0.18 * k, sat = 1.0 + 0.24 * k, contrast = 1.0 + 0.06 * k;
+    for (int i = 0; i < 0x8000; ++i) {
+        const int r5 = i & 31, g5 = (i >> 5) & 31, b5 = (i >> 10) & 31;
+        auto expand = [](int v) { return ((v << 3) | (v >> 2)) / 255.0; };
+        double c[3] = {std::pow(expand(r5), tone), std::pow(expand(g5), tone), std::pow(expand(b5), tone)};
+        const double luma = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        for (double& v : c) {
+            v = luma + (v - luma) * sat;
+            v = (v - 0.5) * contrast + 0.5;
+            v = std::clamp(v, 0.0, 1.0);
         }
+        // Keep pure black and white exact.
+        if (i == 0) c[0] = c[1] = c[2] = 0.0;
+        if (i == 0x7FFF) c[0] = c[1] = c[2] = 1.0;
+        lut[i] = pack(c[0], c[1], c[2]);
     }
 }
 

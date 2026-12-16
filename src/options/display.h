@@ -61,6 +61,7 @@ struct Settings {
     Aspect aspect = Aspect::Native;
     Overlay overlay = Overlay::None;
     int overlay_strength = 40;  // percent, 0..100
+    int vivid_strength = 100;   // percent, 0..100: how far Vivid moves from the game's colors
     ColorMode color = ColorMode::Raw;
     Blend blend = Blend::Off;
     Filter filter = Filter::Off;
@@ -139,9 +140,13 @@ public:
     std::uint32_t lookup(std::uint16_t bgr555, ColorMode mode) const {
         return lut_[static_cast<int>(mode)][bgr555 & 0x7FFF];
     }
+    // Rebuilds the Vivid table for a strength in percent (0 = the game's colors). Cheap to call
+    // every frame: it only does work when the strength changes.
+    void set_vivid_strength(int percent);
 
 private:
     std::array<std::vector<std::uint32_t>, static_cast<int>(ColorMode::Count)> lut_;
+    int vivid_strength_ = -1;
 };
 
 // Blends consecutive 0xAARRGGBB frames of `count` pixels in place. A size change restarts.
