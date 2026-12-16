@@ -48,6 +48,7 @@ void Presenter::draw(const std::uint16_t* frame, int width, const std::string& p
     }
     const int count = width * kHeight;
     rgb_.resize(std::size_t(count));
+    if (settings_.color == display::ColorMode::Vivid) colors_.set_vivid_strength(settings_.vivid_strength);
     colors_.convert(frame, rgb_.data(), count, settings_.color);
     blender_.process(rgb_.data(), count, settings_.blend);
     SDL_UpdateTexture(screen_, nullptr, rgb_.data(), width * int(sizeof(std::uint32_t)));
