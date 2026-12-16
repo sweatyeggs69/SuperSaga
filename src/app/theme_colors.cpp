@@ -1,6 +1,7 @@
-// SuperSaga's colors for the shared launcher theme (theme.h): warm dark brown-red surfaces, a
-// flame orange accent and a gold focus ring, after the SuperSaga logo's orange-to-gold letters.
-// This is the only theme file that differs between ports.
+// SuperSaga's colors for the shared launcher theme (theme.h): burnt orange surfaces a shade
+// darker than the SuperSaga logo's orange, with cards and fields stepping darker (so text keeps
+// its contrast), gold accent buttons and a pale gold focus ring, after the logo's orange-to-gold
+// letters. This is the only theme file that differs between ports.
 #include "app/theme.h"
 
 namespace supersaga::theme {
@@ -11,23 +12,23 @@ ImVec4 rgb(int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 
 
 const Palette& palette() {
     static const Palette p{
-        rgb(28, 15, 12),            // surface
-        rgb(38, 21, 17),            // card
-        rgb(51, 29, 23),            // raised
-        rgb(66, 39, 31),            // high
-        rgb(240, 180, 150, 0.15f),  // line
-        rgb(255, 246, 238),         // ink
-        rgb(214, 184, 166),         // ink_muted
-        rgb(158, 128, 112),         // ink_faint
-        rgb(240, 110, 4),           // accent
-        rgb(247, 150, 60),          // accent_hover
-        rgb(214, 80, 6),            // accent_active
-        rgb(240, 110, 4, 0.16f),    // accent_soft
-        rgb(30, 12, 4),             // on_accent
-        rgb(247, 190, 40),          // highlight
-        rgb(52, 211, 153),          // good
-        rgb(248, 113, 113),         // bad
-        rgb(150, 40, 20),           // glow
+        rgb(206, 88, 12),           // surface
+        rgb(186, 74, 10),           // card
+        rgb(166, 63, 9),            // raised
+        rgb(148, 54, 8),            // high
+        rgb(255, 236, 214, 0.24f),  // line
+        rgb(255, 250, 244),         // ink
+        rgb(255, 226, 200),         // ink_muted
+        rgb(250, 200, 165),         // ink_faint
+        rgb(255, 196, 46),          // accent
+        rgb(255, 212, 92),          // accent_hover
+        rgb(236, 170, 20),          // accent_active
+        rgb(255, 196, 46, 0.22f),   // accent_soft
+        rgb(64, 24, 4),             // on_accent
+        rgb(255, 238, 160),         // highlight
+        rgb(186, 255, 176),         // good
+        rgb(255, 196, 204),         // bad
+        rgb(255, 150, 40),          // glow
     };
     return p;
 }
