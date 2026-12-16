@@ -3,6 +3,11 @@
 The launcher shows the notes for a new version once, the first time it starts after an update.
 Each release adds a `## X.Y.Z` section at the top. A version with no section shows nothing.
 
+## 1.10.0
+
+- **Vivid strength**: With Vivid picked, a slider under Colors sets how strong it is, from the game's own colors at 0% to the full effect at 100%.
+- **Orange menus**: The launcher and menus use burnt orange and gold to match the logo.
+
 ## 1.9.1
 
 - **Vivid colors**: Toned down a little, with about 10% less saturation.
