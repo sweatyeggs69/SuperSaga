@@ -311,17 +311,16 @@ const char* asset_suffix(Platform p) {
 }
 }  // namespace
 
-std::string asset_name(Platform p, const std::string& version) {
+std::string asset_name(Platform p) {
     const char* suffix = asset_suffix(p);
-    return suffix ? "SuperSaga-" + version + suffix : std::string();
+    return suffix ? "SuperSaga" + std::string(suffix) : std::string();
 }
 
 const Asset* pick_asset(const Release& r, Platform p) {
     const char* suffix = asset_suffix(p);
     if (!suffix) return nullptr;
-    // Prefer the exact expected name, then any SuperSaga-*<suffix>.
-    if (auto v = parse_version(r.tag))
-        if (const Asset* a = r.find(asset_name(p, to_string(*v)))) return a;
+    // Prefer the plain name, then any SuperSaga-*<suffix> (older releases had the version in it).
+    if (const Asset* a = r.find(asset_name(p))) return a;
     for (const Asset& a : r.assets)
         if (a.name.rfind("SuperSaga-", 0) == 0 && ends_with(a.name, suffix)) return &a;
     return nullptr;

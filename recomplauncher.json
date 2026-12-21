@@ -4,7 +4,7 @@
   "name": "SuperSaga",
   "repo": "sweatyeggs69/SuperSaga",
   "start": {
-    "program": ["SuperSaga.exe", "usr/bin/supersaga", "supersaga", "AppRun"],
+    "program": ["SuperSaga.exe", "SuperSaga-Windows-x64.exe", "usr/bin/supersaga", "supersaga", "AppRun"],
     "args": []
   },
   "config": [

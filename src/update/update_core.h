@@ -43,10 +43,11 @@ std::optional<Release> parse_release_json(const std::string& json, std::string* 
 
 enum class Platform { MacOS, Windows, LinuxX64, Other };
 Platform current_platform();
-// Name of the release file for a platform and version: "SuperSaga-1.2.0-macOS.dmg". Empty for Other.
-std::string asset_name(Platform p, const std::string& version);
-// The download for this platform in a release (matched by suffix, so the version inside the
-// file name doesn't have to equal the tag exactly). nullptr if there is none.
+// Name of the release file for a platform: "SuperSaga-macOS.dmg" (no version, so the name stays the
+// same from one release to the next). Empty for Other.
+std::string asset_name(Platform p);
+// The download for this platform in a release: the plain name, else any SuperSaga-*<suffix> (older
+// releases named the version in the file). nullptr if there is none.
 const Asset* pick_asset(const Release& r, Platform p);
 
 // ---- checksums ----

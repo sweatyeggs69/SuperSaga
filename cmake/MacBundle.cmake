@@ -41,7 +41,7 @@ function(supersaga_configure_bundle target)
         COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:${target}>"
         COMMENT "Ad-hoc signing SuperSaga.app")
 
-    set(dmg "${CMAKE_CURRENT_BINARY_DIR}/SuperSaga-${PROJECT_VERSION}-macOS.dmg")
+    set(dmg "${CMAKE_CURRENT_BINARY_DIR}/SuperSaga-macOS.dmg")
     set(stage "${CMAKE_CURRENT_BINARY_DIR}/dmg-stage")
     add_custom_target(dmg
         COMMAND "${CMAKE_COMMAND}" -E rm -rf "${stage}" "${dmg}"

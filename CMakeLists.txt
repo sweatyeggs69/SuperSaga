@@ -324,7 +324,7 @@ if(TARGET SDL3::SDL3)
     if(SUPERSAGA_PACKAGE AND WIN32)
         # Release file: the single self-contained SuperSaga.exe (static runtime, SDL, zlib; licenses
         # embedded, see F1 > About and --licenses), copied under its release name.
-        set(supersaga_release_exe "${CMAKE_CURRENT_BINARY_DIR}/SuperSaga-${PROJECT_VERSION}-Windows-x64.exe")
+        set(supersaga_release_exe "${CMAKE_CURRENT_BINARY_DIR}/SuperSaga-Windows-x64.exe")
         add_custom_target(package_exe
             COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:supersaga>" "${supersaga_release_exe}"
             DEPENDS supersaga
