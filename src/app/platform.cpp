@@ -1,9 +1,11 @@
 #include "app/platform.h"
 
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <system_error>
+#include <thread>
 #include <vector>
 
 #include "app/config.h"
@@ -13,6 +15,7 @@
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #elif defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -172,6 +175,22 @@ fs::path save_path_for(const Config& config, const VerifiedRom& rom) {
         if (fs::exists(legacy, ec)) fs::copy_file(legacy, save, ec);
     }
     return save;
+}
+
+void arm_quit_watchdog(int seconds) {
+    static bool armed = false;
+    if (armed) return;
+    armed = true;
+    std::thread([seconds] {
+        std::this_thread::sleep_for(std::chrono::seconds(seconds));
+        // A normal exit ends this thread long before it wakes. Skip atexit handlers and static
+        // destructors here: they may be what is stuck.
+#if defined(_WIN32)
+        TerminateProcess(GetCurrentProcess(), 0);
+#else
+        _exit(0);
+#endif
+    }).detach();
 }
 
 fs::path executable_path() {
