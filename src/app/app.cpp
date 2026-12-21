@@ -351,10 +351,14 @@ bool App::init_window() {
 void App::shutdown() {
     auto_save();
     achievements_.reset();  // sends unlocks still in flight
+    if (game_) game_->flush_save();
+    // Everything worth keeping is on disk now. From here on, nothing may keep the process alive
+    // in the background (a reported Windows case had no window left but the process running).
+    arm_quit_watchdog(5);
+    stop_rumble();
     toast::set_renderer(nullptr);
     for (SDL_Texture*& t : thumb_tex_)
         if (t) { SDL_DestroyTexture(t); t = nullptr; }
-    if (game_) game_->flush_save();
     game_.reset();
     attract_.reset();
     ImGui_ImplSDLRenderer3_Shutdown();

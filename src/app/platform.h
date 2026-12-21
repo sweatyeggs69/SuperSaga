@@ -25,6 +25,11 @@ VerifiedRom verify_rom(const std::filesystem::path& path);
 // (the location older builds used) so progress carries over; the original is left in place.
 std::filesystem::path save_path_for(const Config& config, const VerifiedRom& rom);
 
+// Quit safety net. Call once everything worth keeping is saved: if tearing down and exiting
+// takes longer than `seconds` (a driver or network call that never returns), the process is
+// ended right there, so it can't linger in the background with no window.
+void arm_quit_watchdog(int seconds);
+
 // Absolute path of the running executable.
 std::filesystem::path executable_path();
 

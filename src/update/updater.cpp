@@ -233,9 +233,15 @@ Updater::Updater(std::string current_version) : s_(std::make_shared<Shared>()) {
 
 Updater::~Updater() {
     s_->cancel = true;
-    // A download may be waiting on the network; don't hold up quitting. The worker only uses
-    // the shared state, which it keeps alive.
-    if (worker_.joinable()) worker_.detach();
+    if (!worker_.joinable()) return;
+    // Wait a moment for the worker to notice: on macOS/Linux it then stops its curl child, which
+    // would otherwise keep running (and downloading) in the background after the app has quit.
+    const Uint64 until = SDL_GetTicks() + 3000;
+    while (s_->busy && SDL_GetTicks() < until) SDL_Delay(10);
+    // Still stuck in a network call: don't hold up quitting. The worker only uses the shared
+    // state, which it keeps alive, and the process exits without waiting for it.
+    if (s_->busy) worker_.detach();
+    else worker_.join();
 }
 
 Status Updater::status() const {
