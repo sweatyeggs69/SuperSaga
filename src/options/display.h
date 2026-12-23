@@ -49,8 +49,9 @@ enum class ColorMode { Raw, GbaLcd, Vivid, Count };
 enum class Blend { Off, Mix, Ghost, Count };
 
 // Pixel-art upscaling filter run on the frame before it is scaled to the window (see
-// upscale.h). Off draws the pixels as they are.
-enum class Filter { Off, Xbrz, Hqx, Count };
+// upscale.h). Off draws the pixels as they are. Bilinear does no upscaling: the GPU just
+// blends neighboring pixels as it scales the frame to the window.
+enum class Filter { Off, Xbrz, Hqx, Bilinear, Count };
 
 // Size of the launcher and menus. Auto follows the system's display scaling and grows with
 // the window (see ui_scale); the others are fixed multiples of the system's display scaling.

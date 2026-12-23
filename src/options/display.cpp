@@ -56,6 +56,7 @@ const char* name(Filter f) {
         case Filter::Off: return "Off";
         case Filter::Xbrz: return "xBRZ";
         case Filter::Hqx: return "HQx";
+        case Filter::Bilinear: return "Bilinear";
         default: return "?";
     }
 }
