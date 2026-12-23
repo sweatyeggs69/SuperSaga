@@ -57,6 +57,7 @@ private:
     std::vector<std::uint32_t> rgb_;
     SDL_Texture* screen_ = nullptr;
     int screen_w_ = 0;
+    bool screen_linear_ = false;  // screen_ scale mode is LINEAR (Bilinear filter)
     // Fit at a fractional scale: the frame drawn Layout::prescale times larger with hard
     // edges, then smoothed down to the window (sharp bilinear).
     SDL_Texture* prescaled_ = nullptr;

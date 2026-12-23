@@ -229,6 +229,8 @@ static void ui_scaling() {
 static void filters() {
     // Factor follows the window's whole-number scale, between 2 and the filter's maximum.
     CHECK(filter_factor(Filter::Off, 960) == 1);
+    CHECK(filter_factor(Filter::Bilinear, 960) == 1);  // GPU-only, no upscale pass
+    CHECK(std::string(name(Filter::Bilinear)) == "Bilinear");
     CHECK(filter_factor(Filter::Xbrz, 160) == 2 && filter_factor(Filter::Hqx, 160) == 2);
     CHECK(filter_factor(Filter::Xbrz, 640) == 4 && filter_factor(Filter::Xbrz, 700) == 4);
     CHECK(filter_factor(Filter::Xbrz, 2160) == 6 && filter_factor(Filter::Hqx, 2160) == 4);

@@ -44,6 +44,7 @@ void Presenter::draw(const std::uint16_t* frame, int width, const std::string& p
         if (screen_) SDL_DestroyTexture(screen_);
         screen_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width, kHeight);
         SDL_SetTextureScaleMode(screen_, SDL_SCALEMODE_NEAREST);
+        screen_linear_ = false;
         screen_w_ = width;
     }
     const int count = width * kHeight;
@@ -74,6 +75,12 @@ void Presenter::redraw(const std::string& prompt) {
     // Smoothing filter: scale the frame up with xBRZ or HQx by about the window's own factor,
     // then let the GPU smooth the rest of the way (sharp-bilinear prescaling is not needed).
     const Filter filter = settings_.filter;
+    // Bilinear: the GPU blends the raw frame straight to the window, no prescale needed.
+    const bool bilinear = filter == Filter::Bilinear;
+    if (bilinear != screen_linear_) {
+        SDL_SetTextureScaleMode(screen_, bilinear ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+        screen_linear_ = bilinear;
+    }
     const int factor = filter_factor(filter, layout.dest.h, kHeight);
     if (factor > 1 && rgb_.size() == std::size_t(screen_w_) * kHeight) {
         if (filter_stale_ || factor != filtered_factor_ || filter != filtered_filter_) {
@@ -94,7 +101,7 @@ void Presenter::redraw(const std::string& prompt) {
         }
         if (filtered_ && !filter_stale_) src = filtered_;
     }
-    if (src == screen_ && layout.prescale > 1) {
+    if (src == screen_ && !bilinear && layout.prescale > 1) {
         const int pw = screen_w_ * layout.prescale, ph = kHeight * layout.prescale;
         if (!prescaled_ || pw != prescaled_w_ || ph != prescaled_h_) {
             if (prescaled_) SDL_DestroyTexture(prescaled_);
@@ -115,7 +122,7 @@ void Presenter::redraw(const std::string& prompt) {
 
     // The overlay is a multiply mask at the exact output size, rebuilt only when it changes.
     // Overlays line up with the original pixel cells, so none is drawn over a smoothing filter.
-    const Overlay overlay = src == filtered_ ? Overlay::None : settings_.overlay;
+    const Overlay overlay = (src == filtered_ || bilinear) ? Overlay::None : settings_.overlay;
     if (layout.dest.w != overlay_w_ || layout.dest.h != overlay_h_ || overlay != overlay_kind_ ||
         settings_.overlay_strength != overlay_strength_ || screen_w_ != overlay_cells_) {
         overlay_cells_ = screen_w_;
