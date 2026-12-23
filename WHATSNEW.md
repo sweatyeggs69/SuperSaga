@@ -3,6 +3,10 @@
 The launcher shows the notes for a new version once, the first time it starts after an update.
 Each release adds a `## X.Y.Z` section at the top. A version with no section shows nothing.
 
+## 1.10.2
+
+- **Bilinear filter**: Settings > Display > Smoothing filter now has a Bilinear option for a soft, evenly blurred picture.
+
 ## 1.10.1
 
 - **Simpler download names**: Release files no longer have the version number in their names, so launchers and tools that update the game can always find the latest download.
